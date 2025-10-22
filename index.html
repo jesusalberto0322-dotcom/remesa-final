@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Envío de remesas a Cuba desde Europa</title>
+    <style>
+        :root{
+            --bg-overlay: rgba(5,10,18,0.25);
+            --panel-bg: rgba(255,255,255,0.06);
+            --panel-border: rgba(255,255,255,0.08);
+            --text: #ffffff;
+            --muted: #cbd5e1; /* gray-300 */
+            --accent-dark: #0046AD;
+            --postepay-bg: #FFCC00;
+            --postepay-text: #0046AD;
+            --paypal-bg: #FFC439;
+            --paypal-text: #1f2937;
+            --max-width: 720px;
+            --radius: 14px;
+        }
+
+        /* Fullscreen background image (set via JS to use BACKGROUND_DATA_URI) */
+        .bg{
+            position:absolute;
+            inset:0;
+            background-size:cover;
+            background-position:center;
+            filter:brightness(.60);
+            z-index:0;
+        }
+
+        /* Dark overlay to ensure legibility */
+        .overlay {
+            position:absolute;
+            inset:0;
+            background: linear-gradient(180deg, rgba(0,0,0,0.10), rgba(0,0,0,0.25));
+            z-index:0;
+            pointer-events:none;
+        }
+
+        body{
+            margin:0;
+            min-height:100vh;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            color:var(--text);
+            background-color:#000;
+            -webkit-font-smoothing:antialiased;
+            -moz-osx-font-smoothing:grayscale;
+        }
+
+        .site {
+            position:relative;
+            z-index:1;
+            padding:28px 20px;
+            display:flex;
+            flex-direction:column;
+            min-height:100vh;
+            box-sizing:border-box;
+        }
+
+        header.site-header{
+            display:flex;
+            align-items:center;
+            gap:16px;
+            margin-bottom:24px;
+        }
+
+        header .logo {
+            width:56px;
+            height:56px;
+            flex:0 0 56px;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            background: rgba(255,255,255,0.06);
+            border-radius:12px;
+            border:1px solid rgba(255,255,255,0.06);
+            padding:6px;
+        }
+
+        header img{
+            max-width:100%;
+            height:auto;
+            display:block;
+        }
+
+        .title-group h1{
+            margin:0;
+            font-size:1.25rem;
+            line-height:1.15;
+            font-weight:700;
+        }
+
+        .title-group p{
+            margin:4px 0 0 0;
+            font-size:0.9rem;
+            color:var(--muted);
+        }
+
+        main.hero {
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            flex:1 1 auto;
+            padding-bottom:28px;
+        }
+
+        .card-wrapper{
+            width:100%;
+            max-width:var(--max-width);
+        }
+
+        .card {
+            position:relative;
+            background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+            border-radius:var(--radius);
+            border: 1px solid var(--panel-border);
+            padding:22px;
+            box-shadow: 0 6px 30px rgba(2,6,23,0.45);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            overflow:hidden;
+        }
+
+        .card::before{
+            /* subtle dark overlay for better contrast */
+            content:"";
+            position:absolute;
+            inset:0;
+            background:var(--bg-overlay);
+            border-radius:inherit;
+            pointer-events:none;
+            z-index:0;
+        }
+
+        .card > * { position:relative; z-index:1; }
+
+        .panel-top {
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+            margin-bottom:18px;
+        }
+
+        .hero-heading{
+            font-size:1.05rem;
+            margin:0 0 6px 0;
+            font-weight:700;
+            color:var(--text);
+        }
+
+        .hero-sub{
+            margin:0;
+            color:var(--muted);
+            font-size:0.9rem;
+        }
+
+        form.controls {
+            display:flex;
+            flex-direction:column;
+            gap:12px;
+            margin-top:6px;
+        }
+
+        label{
+            font-size:0.9rem;
+            color:var(--muted);
+        }
+
+        input[type="number"]{
+            -webkit-appearance: none;
+            appearance:none;
+            width:100%;
+            padding:12px 14px;
+            border-radius:10px;
+            border:1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.02);
+            color:var(--text);
+            font-size:1rem;
+            outline:none;
+        }
+
+        #amount-help{
+            color:#ef4444; /* rojo para errores */
+            font-size:0.85rem;
+            margin-top:6px;
+        }
+
+        .buttons {
+            display:flex;
+            gap:10px;
+            margin-top:6px;
+            flex-wrap:wrap;
+        }
+
+        .btn {
+            flex:1 1 160px;
+            padding:12px 14px;
+            border-radius:10px;
+            font-weight:700;
+            cursor:pointer;
+            border: none;
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            gap:8px;
+            transition:transform .08s ease, box-shadow .08s ease;
+            box-shadow: 0 4px 12px rgba(2,6,23,0.25);
+        }
+
+        .btn:active{ transform:translateY(1px); }
+
+        .btn-postepay{
+            background: var(--postepay-bg);
+            color: var(--postepay-text);
+            border: 1px solid rgba(0,0,0,0.06);
+        }
+
+        .btn-paypal{
+            background: var(--paypal-bg);
+            color: var(--postepay-text); /* mismo azul que Postepay */
+            border: 1px solid rgba(0,0,0,0.06);
+        }
+
+        /* removed icon styles: no logos inside buttons */
+
+        .links-row{
+            display:flex;
+            gap:12px;
+            margin-top:14px;
+            flex-wrap:wrap;
+        }
+
+        .links-row a{
+            color:var(--muted);
+            font-size:0.9rem;
+            text-decoration:underline;
+            cursor:pointer;
+        }
+
+        footer.site-footer{
+            margin-top:18px;
+            color:var(--muted);
+            font-size:0.78rem;
+            text-align:center;
+        }
+
+        /* Responsive tweaks */
+        @media (max-width:520px){
+            .site { padding:18px 14px; }
+            header .logo { width:48px; height:48px; }
+            .card { padding:16px; border-radius:12px; }
+            .btn { flex:1 1 140px; padding:10px; font-size:0.95rem; }
+            .title-group h1 { font-size:1.05rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg" role="img" aria-hidden="true"></div>
+    <div class="overlay" aria-hidden="true"></div>
+
+    <div class="site" role="document">
+        <header class="site-header" role="banner">
+            <div class="logo" aria-hidden="false">
+                <img src="logo.png" alt="Qva Multiservice logo">
+            </div>
+            <div class="title-group" aria-hidden="false">
+                <h1>Envío de remesas a Cuba desde Europa</h1>
+                <p>Procesado por Qva Multiservice — rápido y seguro.</p>
+            </div>
+        </header>
+
+        <main class="hero" role="main">
+            <div class="card-wrapper">
+                <section class="card" aria-labelledby="panel-title">
+                    <div class="panel-top">
+                        <div>
+                            <h2 id="panel-title" class="hero-heading">Enviar dinero</h2>
+                            <p class="hero-sub">Introduce el monto en EUR y selecciona el método de pago.</p>
+                        </div>
+                    </div>
+
+                    <form class="controls" onsubmit="return false;" aria-label="Formulario de pago">
+                        <div>
+                            <label for="amount">Monto (EUR)</label>
+                            <input id="amount" type="number" min="50" step="1" placeholder="Ej. 100" inputmode="decimal" aria-describedby="amount-help">
+                            <div id="amount-help" style="display:none;" aria-live="polite">el monto mínimo de envío es de 50 euros</div>
+                        </div>
+
+                        <div class="buttons" role="group" aria-label="Opciones de pago">
+                            <button id="btn-postepay" type="button" class="btn btn-postepay" aria-label="Pagar con Postepay">Postepay</button>
+                            <button id="btn-paypal" type="button" class="btn btn-paypal" aria-label="Pagar con PayPal">PayPal</button>
+                        </div>
+
+                        <div class="links-row" aria-hidden="false">
+                            <a href="#" id="link-info">Información</a>
+                            <a href="#" id="link-faq">Preguntas frecuentes</a>
+                        </div>
+
+                        <footer class="site-footer" aria-hidden="false">
+                            Al continuar aceptas los Términos y la Política de Privacidad. Qva Multiservice OÜ.
+                        </footer>
+                    </form>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        /* Configurables: reemplace los valores por los reales según sea necesario */
+        const STRIPE_PAYMENT_LINK = "https://pay.stripe.com/REEMPLAZA";
+        const PAYPAL_USERNAME = "qvamultiservice";
+        const BACKGROUND_DATA_URI = "background-cuba.png";
+        // Element references
+        const bgEl = document.querySelector('.bg');
+        const amountInput = document.getElementById('amount');
+        const amountHelp = document.getElementById('amount-help');
+        const btnPostepay = document.getElementById('btn-postepay');
+        const btnPaypal = document.getElementById('btn-paypal');
+        const linkInfo = document.getElementById('link-info');
+        const linkFaq = document.getElementById('link-faq');
+
+        // Apply the background image from the data URI so deployment platforms (Vercel) do not need external routes.
+        if (bgEl && typeof BACKGROUND_DATA_URI === 'string') {
+            bgEl.style.backgroundImage = `url("${BACKGROUND_DATA_URI}")`;
+        }
+
+        // Validates the euro amount input. Returns the numeric value or null if invalid.
+        function getValidAmount() {
+            const val = amountInput.value;
+            const eur = Number(val);
+            if (!val || Number.isNaN(eur) || eur < 50) {
+                return null;
+            }
+            return eur;
+        }
+
+        // Live validation feedback
+        amountInput.addEventListener('input', function(){
+            const val = Number(amountInput.value);
+            const invalid = !amountInput.value || Number.isNaN(val) || val < 50;
+            if (invalid) {
+                if (amountHelp) amountHelp.style.display = 'block';
+            } else {
+                if (amountHelp) amountHelp.style.display = 'none';
+            }
+        });
+
+        // Handler: Postepay (Stripe) payment
+        btnPostepay.addEventListener('click', function () {
+            const eur = getValidAmount();
+            if (eur === null) {
+                if (amountHelp) amountHelp.style.display = 'block';
+                amountInput.focus();
+                return;
+            }
+            // Redirige al enlace de pago de Stripe (configurado en STRIPE_PAYMENT_LINK)
+            window.location.href = STRIPE_PAYMENT_LINK;
+        });
+
+        // Handler: PayPal payment
+        btnPaypal.addEventListener('click', function () {
+            const eur = getValidAmount();
+            if (eur === null) {
+                if (amountHelp) amountHelp.style.display = 'block';
+                amountInput.focus();
+                return;
+            }
+            // Construye la URL a https://paypal.me/${PAYPAL_USERNAME}/${monto}EUR usando 2 decimales
+            const amt = eur.toFixed(2);
+            const url = `https://paypal.me/${encodeURIComponent(PAYPAL_USERNAME)}/${amt}EUR`;
+            window.location.href = url;
+        });
+
+        // Simple informational alerts (temporales)
+        linkInfo.addEventListener('click', function (e) {
+            e.preventDefault();
+            alert('Información: Aquí aparecerá más detalle sobre el servicio y tarifas.');
+        });
+
+        linkFaq.addEventListener('click', function (e) {
+            e.preventDefault();
+            alert('Preguntas frecuentes: Aquí aparecerá una lista de preguntas y respuestas comunes.');
+        });
+
+        // Accessibility: allow Enter key on amount to trigger PayPal by default
+        amountInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                btnPaypal.click();
+            }
+        });
+    </script>
+</body>
+</html>
